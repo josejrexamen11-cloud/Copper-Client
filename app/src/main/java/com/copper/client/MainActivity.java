@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
+import android.widget.EditText;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -61,7 +62,7 @@ public class MainActivity extends Activity {
     };
 
     private final String[] pages = {
-        "HOME", "VERSIONS", "MODS", "HUD", "COSMETICS", "SETTINGS"
+        "HOME", "VERSIONS", "ACCOUNT", "MODS", "HUD", "COSMETICS", "SETTINGS"
     };
 
     private int dp(float value) {
@@ -196,6 +197,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "HOME": return "⌂";
             case "VERSIONS": return "▣";
+            case "ACCOUNT": return "◉";
             case "MODS": return "◇";
             case "HUD": return "⊞";
             case "COSMETICS": return "✦";
@@ -212,6 +214,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "HOME": buildHome(); break;
             case "VERSIONS": buildVersions(); break;
+            case "ACCOUNT": buildAccount(); break;
             case "MODS": buildMods(); break;
             case "HUD": buildHud(); break;
             case "COSMETICS": buildCosmetics(); break;
@@ -295,9 +298,16 @@ public class MainActivity extends Activity {
         profileTitle.setPadding(0, dp(9), 0, dp(3));
         profileTitle.setGravity(Gravity.CENTER);
         profile.addView(profileTitle);
-        TextView profileStatus = text("NOT CONNECTED", 8, MUTED, true);
+        String offlineName = prefs.getString("offline.username", "");
+        TextView profileStatus = text(offlineName.isEmpty() ? "NO ACCOUNT" : offlineName + "  •  OFFLINE", 8, MUTED, true);
         profileStatus.setGravity(Gravity.CENTER);
         profile.addView(profileStatus);
+        TextView accountButton = actionButton(offlineName.isEmpty() ? "ADD ACCOUNT" : "MANAGE", false);
+        LinearLayout.LayoutParams accountButtonParams = new LinearLayout.LayoutParams(-1, dp(32));
+        accountButtonParams.setMargins(0, dp(9), 0, 0);
+        profile.addView(accountButton, accountButtonParams);
+        accountButton.setOnClickListener(v -> showPage("ACCOUNT"));
+        profile.setOnClickListener(v -> showPage("ACCOUNT"));
         LinearLayout.LayoutParams profileParams = new LinearLayout.LayoutParams(dp(150), -1);
         profileParams.setMargins(dp(14), 0, 0, 0);
         hero.addView(profile, profileParams);
@@ -376,6 +386,88 @@ TextView note = text(
         explanation.setPadding(0, dp(7), 0, 0);
         info.addView(explanation);
         addCard(info);
+    }
+
+
+    private void buildAccount() {
+        pageHeading("Accounts", "Create a local offline profile. No Microsoft sign-in is needed.");
+        String username = prefs.getString("offline.username", "");
+        LinearLayout current = card();
+        current.addView(eyebrow("ACTIVE PROFILE"));
+        TextView active = text(username.isEmpty() ? "No account selected" : username, 22, TEXT, true);
+        active.setPadding(0, dp(7), 0, dp(3));
+        current.addView(active);
+        current.addView(text(username.isEmpty() ? "Create an offline username to set up your local profile." :
+            "OFFLINE ACCOUNT  •  Stored on this device", 10, MUTED, false));
+        addCard(current);
+
+        LinearLayout actions = card();
+        actions.addView(eyebrow("LOCAL ACCOUNT"));
+        actions.addView(text(username.isEmpty() ? "Create offline account" : "Change username", 15, TEXT, true));
+        TextView detail = text("Use a username between 3 and 16 characters. Letters, numbers and underscores only.", 10, MUTED, false);
+        detail.setPadding(0, dp(5), 0, dp(10));
+        actions.addView(detail);
+        TextView create = actionButton(username.isEmpty() ? "CREATE OFFLINE ACCOUNT" : "EDIT USERNAME", true);
+        create.setOnClickListener(v -> showOfflineAccountDialog());
+        actions.addView(create, new LinearLayout.LayoutParams(-1, dp(40)));
+        if (!username.isEmpty()) {
+            TextView remove = actionButton("REMOVE LOCAL ACCOUNT", false);
+            LinearLayout.LayoutParams removeParams = new LinearLayout.LayoutParams(-1, dp(38));
+            removeParams.setMargins(0, dp(8), 0, 0);
+            actions.addView(remove, removeParams);
+            remove.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Remove offline account?")
+                .setMessage("This removes the saved local username from Copper Client. It does not delete Minecraft worlds or files.")
+                .setNegativeButton("CANCEL", null)
+                .setPositiveButton("REMOVE", (dialog, which) -> {
+                    prefs.edit().remove("offline.username").apply();
+                    showPage("ACCOUNT");
+                }).show());
+        }
+        addCard(actions);
+
+        LinearLayout note = card();
+        note.addView(eyebrow("OFFLINE MODE"));
+        note.addView(text("What this account can do", 14, TEXT, true));
+        TextView explanation = text(
+            "This profile is stored locally and can be used for offline/single-player sessions once the Minecraft runtime is connected. It does not authenticate with Microsoft or grant access to online-mode multiplayer servers. Microsoft login will be a separate option later.",
+            10, MUTED, false
+        );
+        explanation.setPadding(0, dp(6), 0, 0);
+        note.addView(explanation);
+        addCard(note);
+    }
+
+    private void showOfflineAccountDialog() {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(prefs.getString("offline.username", ""));
+        input.setHint("Minecraft username");
+        input.setTextColor(TEXT);
+        input.setHintTextColor(MUTED);
+        input.setSelection(input.getText().length());
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setPadding(dp(20), dp(8), dp(20), 0);
+        wrap.addView(input, new LinearLayout.LayoutParams(-1, -2));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Offline username")
+            .setMessage("3–16 characters: A–Z, 0–9 and underscore.")
+            .setView(wrap)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("SAVE", null)
+            .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name = input.getText().toString().trim();
+            if (!name.matches("[A-Za-z0-9_]{3,16}")) {
+                input.setError("Use 3–16 letters, numbers or underscores.");
+                return;
+            }
+            prefs.edit().putString("offline.username", name).apply();
+            dialog.dismiss();
+            showPage("ACCOUNT");
+            Toast.makeText(this, "Offline account saved", Toast.LENGTH_SHORT).show();
+        }));
+        dialog.show();
     }
 
     private void buildMods() {
@@ -672,7 +764,7 @@ TextView note = text(
     private void showEngineNotice() {
         new AlertDialog.Builder(this)
             .setTitle("Minecraft runtime not connected")
-            .setMessage("The Copper Client interface is ready for the next development stage. Microsoft sign-in, game downloads, Java runtime setup, rendering and input integration are not implemented yet, so the Play button cannot start Minecraft yet.")
+            .setMessage("The selected offline profile is saved locally, but the Minecraft game engine is not connected yet. Game files, a compatible Java runtime, rendering and input integration must be completed before Play can start a world.")
             .setPositiveButton("OK", null)
             .show();
     }
