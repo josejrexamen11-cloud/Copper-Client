@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     };
 
     private final String[] pages = {
-        "HOME", "VERSIONS"
+        "HOME", "VERSIONS", "MODS", "HUD", "COSMETICS", "SETTINGS"
     };
 
     private int dp(float value) {
@@ -188,7 +188,10 @@ public class MainActivity extends Activity {
         switch (page) {
             case "HOME": return "⌂";
             case "VERSIONS": return "▣";
-            default: return "▣";
+            case "MODS": return "◇";
+            case "HUD": return "⊞";
+            case "COSMETICS": return "✦";
+            default: return "⚙";
         }
     }
 
@@ -201,6 +204,10 @@ public class MainActivity extends Activity {
         switch (page) {
             case "HOME": buildHome(); break;
             case "VERSIONS": buildVersions(); break;
+            case "MODS": buildMods(); break;
+            case "HUD": buildHud(); break;
+            case "COSMETICS": buildCosmetics(); break;
+            case "SETTINGS": buildSettings(); break;
         }
     }
 
