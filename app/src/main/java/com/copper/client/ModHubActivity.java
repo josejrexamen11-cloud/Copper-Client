@@ -206,7 +206,7 @@ public class ModHubActivity extends Activity {
     }
 
     private List<ModItem> searchModrinth(String query, String gameLoader, String gameVersion) throws Exception {
-        String facets = "[[\\"project_type:mod\\"],[\\"versions:" + gameVersion + "\\"],[\\"categories:" + gameLoader + "\\"]]";
+        String facets = "[[\"project_type:mod\"],[\"versions:" + gameVersion + "\"],[\"categories:" + gameLoader + "\"]]";
         String url = "https://api.modrinth.com/v2/search?query=" + enc(query)
             + "&facets=" + enc(facets) + "&limit=30&index=relevance";
         JSONObject data = getJson(url, null);
