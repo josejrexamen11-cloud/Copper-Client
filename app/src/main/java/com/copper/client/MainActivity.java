@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
     };
 
     private final String[] pages = {
-        "HOME", "VERSIONS", "ACCOUNT", "MODS", "HUD", "COSMETICS", "SETTINGS"
+        "HOME", "VERSIONS", "ACCOUNT", "COSMETICS", "SETTINGS"
     };
 
     private int dp(float value) {
