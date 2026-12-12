@@ -386,6 +386,20 @@ TextView note = text(
         explanation.setPadding(0, dp(7), 0, 0);
         info.addView(explanation);
         addCard(info);
+
+        LinearLayout modHub = card();
+        modHub.addView(eyebrow("MOD LIBRARY"));
+        modHub.addView(text("Browse community mods", 16, TEXT, true));
+        TextView modHelp = text(
+            "Search Modrinth or CurseForge and download files filtered for your selected Minecraft version and mod loader.",
+            10, MUTED, false
+        );
+        modHelp.setPadding(0, dp(6), 0, dp(10));
+        modHub.addView(modHelp);
+        TextView openHub = actionButton("OPEN MOD HUB", true);
+        openHub.setOnClickListener(v -> startActivity(new android.content.Intent(this, ModHubActivity.class)));
+        modHub.addView(openHub, new LinearLayout.LayoutParams(-1, dp(40)));
+        addCard(modHub);
     }
 
 
