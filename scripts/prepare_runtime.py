@@ -26,6 +26,7 @@ for old, new in replacements.items():
         raise SystemExit(f"Expected upstream branding token missing: {old}")
     text = text.replace(old, new)
 text = text.replace("org.angelauramc.amethyst", "com.copper.client")
+text = text.replace("compileSdk = 37", "compileSdk = 36")
 gradle.write_text(text)
 
 manifest_text = manifest.read_text()
