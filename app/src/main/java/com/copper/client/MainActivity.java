@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     };
 
     private final String[] pages = {
-        "HOME", "VERSIONS", "MODS", "HUD", "COSMETICS", "SETTINGS"
+        "HOME", "VERSIONS"
     };
 
     private int dp(float value) {
@@ -188,10 +188,7 @@ public class MainActivity extends Activity {
         switch (page) {
             case "HOME": return "⌂";
             case "VERSIONS": return "▣";
-            case "MODS": return "◇";
-            case "HUD": return "⊞";
-            case "COSMETICS": return "✦";
-            default: return "⚙";
+            default: return "▣";
         }
     }
 
@@ -204,10 +201,6 @@ public class MainActivity extends Activity {
         switch (page) {
             case "HOME": buildHome(); break;
             case "VERSIONS": buildVersions(); break;
-            case "MODS": buildMods(); break;
-            case "HUD": buildHud(); break;
-            case "COSMETICS": buildCosmetics(); break;
-            case "SETTINGS": buildSettings(); break;
         }
     }
 
@@ -300,24 +293,7 @@ public class MainActivity extends Activity {
         addStat(statRow, "MODULES", String.valueOf(modules.length), "Available toggles");
         addStat(statRow, "ENGINE", "PENDING", "Runtime integration");
         pageContent.addView(statRow);
-
-        LinearLayout quick = card();
-        quick.addView(eyebrow("QUICK ACCESS"));
-        quick.addView(text("Configure your client", 15, TEXT, true));
-        TextView quickText = text(
-            "Turn on overlay modules, arrange your HUD preview, or adjust launcher settings.",
-            10, MUTED, false
-        );
-        quickText.setPadding(0, dp(4), 0, dp(11));
-        quick.addView(quickText);
-        LinearLayout quickActions = row();
-        addQuick(quickActions, "MODULES", "MODS");
-        addQuick(quickActions, "EDIT HUD", "HUD");
-        addQuick(quickActions, "COSMETICS", "COSMETICS");
-        quick.addView(quickActions);
-        addCard(quick);
-
-        TextView note = text(
+TextView note = text(
             "NOTE  •  The interface and local preferences are active. Minecraft sign-in, downloads, runtime and in-game rendering are separate integration work.",
             9, MUTED, false
         );
