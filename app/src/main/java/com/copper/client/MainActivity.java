@@ -8,6 +8,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.widget.FrameLayout;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -37,7 +39,8 @@ public class MainActivity extends Activity {
 
     private final String[] modules = {
         "FPS Counter", "CPS Counter", "Ping", "Keystrokes",
-        "Armor HUD", "Clock", "Battery", "RAM", "Free Look"
+        "Armor HUD", "Clock", "Battery", "RAM", "Free Look",
+        "Hit Color", "Attack Cooldown", "Toggle Sprint", "Combo Counter", "Direction Indicator"
     };
 
     private final String[] moduleDescriptions = {
@@ -49,7 +52,12 @@ public class MainActivity extends Activity {
         "Displays the current local time.",
         "Displays device battery level.",
         "Shows memory usage.",
-        "Enables a separate camera-look control."
+        "Enables a separate camera-look control.",
+        "Highlights successful hits with a configurable color.",
+        "Displays the weapon attack cooldown indicator.",
+        "Keeps sprint enabled while the option is active.",
+        "Tracks consecutive hits during a fight.",
+        "Shows the direction you are facing."
     };
 
     private final String[] pages = {
@@ -383,8 +391,9 @@ TextView note = text(
         intro.addView(help);
         addCard(intro);
 
-        addModuleGroup("HUD OVERLAYS", 0, 8);
-        addModuleGroup("CAMERA", 8, 9);
+        addModuleGroup("HUD & STATUS", 0, 8);
+        addModuleGroup("CAMERA & MOVEMENT", 8, 10);
+        addModuleGroup("PVP ASSIST", 10, 14);
     }
 
     private void addModuleGroup(String title, int start, int end) {
@@ -432,6 +441,7 @@ TextView note = text(
         );
         top.addView(toggle);
         item.addView(top);
+        name.setOnClickListener(v -> showModuleOptions(index));
         TextView description = text(moduleDescriptions[index], 9, MUTED, false);
         description.setPadding(0, dp(4), 0, 0);
         item.addView(description);
@@ -442,68 +452,137 @@ TextView note = text(
     }
 
     private void buildHud() {
-        pageHeading("HUD Editor", "Preview and configure your overlay layout.");
-        LinearLayout preview = card();
-        preview.addView(eyebrow("CANVAS PREVIEW"));
-        TextView canvas = text("MINECRAFT GAME VIEW", 9, MUTED, true);
-        canvas.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams canvasParams = new LinearLayout.LayoutParams(-1, dp(116));
-        canvasParams.setMargins(0, dp(10), 0, dp(8));
-        canvas.setBackground(shape(0xFF0B0D0E, 0xFF55402F, 10));
-        preview.addView(canvas, canvasParams);
+        pageHeading("Edit HUD", "Drag elements to position them. Use each element's size control to resize.");
+        LinearLayout editor = card();
+        editor.addView(eyebrow("LIVE EDITOR PREVIEW"));
+        FrameLayout canvas = new FrameLayout(this);
+        canvas.setBackground(shape(0xFF080B0E, 0xFF55402F, 10));
+        LinearLayout.LayoutParams canvasParams = new LinearLayout.LayoutParams(-1, dp(220));
+        canvasParams.setMargins(0, dp(10), 0, dp(10));
+        editor.addView(canvas, canvasParams);
 
-        TextView sample = text("FPS 120     •     0 MS     •     12:45", 10, COPPER, true);
-        sample.setGravity(Gravity.CENTER);
-        sample.setPadding(dp(8), dp(8), dp(8), dp(8));
-        sample.setBackground(shape(0xFF241810, COPPER_DARK, 8));
-        preview.addView(sample);
-        addCard(preview);
+        int visible = 0;
+        for (int i = 0; i < modules.length; i++) {
+            if (!prefs.getBoolean("module." + modules[i], false)) continue;
+            addHudElement(canvas, i);
+            visible++;
+        }
+        if (visible == 0) {
+            TextView empty = text("ENABLE MODULES IN MODS TO EDIT THEM HERE", 9, MUTED, true);
+            empty.setGravity(Gravity.CENTER);
+            canvas.addView(empty, new FrameLayout.LayoutParams(-1, -1));
+        }
 
-        LinearLayout scale = card();
-        scale.addView(eyebrow("PREVIEW SCALE"));
-        TextView scaleValue = text("HUD scale: " + prefs.getInt("hud.scale", 100) + "%", 13, TEXT, true);
-        scaleValue.setPadding(0, dp(7), 0, dp(2));
-        scale.addView(scaleValue);
-        SeekBar seek = new SeekBar(this);
-        seek.setMax(100);
-        seek.setProgress(prefs.getInt("hud.scale", 100) - 50);
-        seek.setProgressTintList(ColorStateList.valueOf(COPPER));
-        seek.setThumbTintList(ColorStateList.valueOf(COPPER));
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        TextView hint = text("Touch and drag a module to move it. Positions are saved automatically.", 9, MUTED, false);
+        editor.addView(hint);
+        addCard(editor);
+
+        LinearLayout controls = card();
+        controls.addView(eyebrow("EDITOR CONTROLS"));
+        controls.addView(text("Selected element size", 14, TEXT, true));
+        TextView sizeValue = text("100%", 11, COPPER, true);
+        sizeValue.setPadding(0, dp(6), 0, 0);
+        controls.addView(sizeValue);
+        SeekBar size = new SeekBar(this);
+        size.setMax(100);
+        size.setProgress(prefs.getInt("hud.elementScale", 100) - 50);
+        size.setProgressTintList(ColorStateList.valueOf(COPPER));
+        size.setThumbTintList(ColorStateList.valueOf(COPPER));
+        size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
-                int scalePercent = value + 50;
-                scaleValue.setText("HUD scale: " + scalePercent + "%");
-                if (fromUser) prefs.edit().putInt("hud.scale", scalePercent).apply();
+                int percent = value + 50;
+                sizeValue.setText(percent + "%");
+                if (fromUser) prefs.edit().putInt("hud.elementScale", percent).apply();
             }
             @Override public void onStartTrackingTouch(SeekBar bar) {}
             @Override public void onStopTrackingTouch(SeekBar bar) {}
         });
-        scale.addView(seek);
-        addCard(scale);
+        controls.addView(size);
+        TextView reset = actionButton("RESET HUD POSITIONS", false);
+        reset.setOnClickListener(v -> {
+            android.content.SharedPreferences.Editor edit = prefs.edit();
+            for (String module : modules) {
+                edit.remove("hud.x." + module);
+                edit.remove("hud.y." + module);
+            }
+            edit.apply();
+            showPage("HUD");
+        });
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(-1, dp(38));
+        resetParams.setMargins(0, dp(10), 0, 0);
+        controls.addView(reset, resetParams);
+        addCard(controls);
+    }
 
-        LinearLayout modulesCard = card();
-        modulesCard.addView(eyebrow("AVAILABLE ELEMENTS"));
-        modulesCard.addView(text("Module visibility", 15, TEXT, true));
-        TextView note = text(
-            "Enable or disable modules in Mods. Dragging and live in-game positioning become available after the game overlay bridge is integrated.",
-            10, MUTED, false
-        );
-        note.setPadding(0, dp(5), 0, dp(8));
-        modulesCard.addView(note);
-        for (int i = 0; i < modules.length; i++) {
-            final int index = i;
-            Switch switchView = new Switch(this);
-            switchView.setText(modules[i]);
-            switchView.setTextColor(TEXT);
-            switchView.setTextSize(10);
-            switchView.setPadding(0, dp(3), 0, dp(3));
-            switchView.setChecked(prefs.getBoolean("module." + modules[i], false));
-            switchView.setOnCheckedChangeListener((button, checked) ->
-                prefs.edit().putBoolean("module." + modules[index], checked).apply()
-            );
-            modulesCard.addView(switchView);
-        }
-        addCard(modulesCard);
+    private void addHudElement(FrameLayout canvas, int index) {
+        final String module = modules[index];
+        int scale = prefs.getInt("hud.elementScale", 100);
+        TextView chip = text(module.toUpperCase(), Math.max(8, 9f * scale / 100f), COPPER, true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(8), dp(6), dp(8), dp(6));
+        chip.setBackground(shape(0xDD21170F, COPPER_DARK, 7));
+        int x = prefs.getInt("hud.x." + module, dp(8) + (index % 3) * dp(100));
+        int y = prefs.getInt("hud.y." + module, dp(8) + (index / 3) * dp(36));
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-2, -2);
+        params.leftMargin = x;
+        params.topMargin = y;
+        canvas.addView(chip, params);
+        chip.setOnTouchListener(new View.OnTouchListener() {
+            private float downX, downY;
+            private int startLeft, startTop;
+            @Override public boolean onTouch(View view, MotionEvent event) {
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+                if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                    downX = event.getRawX();
+                    downY = event.getRawY();
+                    startLeft = lp.leftMargin;
+                    startTop = lp.topMargin;
+                    return true;
+                }
+                if (event.getAction() == MotionEvent.ACTION_MOVE) {
+                    int maxX = Math.max(0, canvas.getWidth() - view.getWidth());
+                    int maxY = Math.max(0, canvas.getHeight() - view.getHeight());
+                    lp.leftMargin = Math.max(0, Math.min(maxX, startLeft + (int)(event.getRawX() - downX)));
+                    lp.topMargin = Math.max(0, Math.min(maxY, startTop + (int)(event.getRawY() - downY)));
+                    view.setLayoutParams(lp);
+                    return true;
+                }
+                if (event.getAction() == MotionEvent.ACTION_UP) {
+                    prefs.edit()
+                        .putInt("hud.x." + module, lp.leftMargin)
+                        .putInt("hud.y." + module, lp.topMargin)
+                        .apply();
+                    view.performClick();
+                    return true;
+                }
+                return true;
+            }
+        });
+    }
+
+    private void showModuleOptions(int index) {
+        String module = modules[index];
+        String[] options = {"Toggle module", "Set default position", "Module information"};
+        new AlertDialog.Builder(this)
+            .setTitle(module + " options")
+            .setItems(options, (dialog, which) -> {
+                if (which == 0) {
+                    boolean enabled = !prefs.getBoolean("module." + module, false);
+                    prefs.edit().putBoolean("module." + module, enabled).apply();
+                    showPage("MODS");
+                } else if (which == 1) {
+                    prefs.edit().remove("hud.x." + module).remove("hud.y." + module).apply();
+                    Toast.makeText(this, module + " position reset", Toast.LENGTH_SHORT).show();
+                } else {
+                    new AlertDialog.Builder(this)
+                        .setTitle(module)
+                        .setMessage(moduleDescriptions[index] + "\n\nIn-game behavior becomes active after the Minecraft runtime and module bridge are connected.")
+                        .setPositiveButton("OK", null)
+                        .show();
+                }
+            })
+            .setNegativeButton("CLOSE", null)
+            .show();
     }
 
     private void buildCosmetics() {
