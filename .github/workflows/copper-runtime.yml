@@ -1,0 +1,56 @@
+name: Copper Client Real Minecraft Runtime APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/copper-runtime.yml'
+      - 'scripts/prepare_runtime.py'
+      - 'app/src/main/res/drawable/ic_copper.xml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Copper branding and build scripts
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;37.0.0 ndk;27.3.13750724'
+
+      - name: Clone the real Android Minecraft runtime
+        run: |
+          git clone --depth 1 --branch v3_openjdk --recurse-submodules https://github.com/AngelAuraMC/Amethyst-Android.git engine
+          git -C engine rev-parse HEAD
+          git -C engine submodule update --init --recursive
+
+      - name: Apply Copper app identity and icon
+        run: |
+          cp scripts/prepare_runtime.py engine/prepare_runtime.py
+          # The script reads the Copper icon from the checked-out repository.
+          python3 scripts/prepare_runtime.py engine
+
+      - name: Build Copper Client runtime APK
+        working-directory: engine
+        run: ./gradlew --no-daemon :app_pojavlauncher:assembleDebug
+
+      - name: Publish installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: copper-client-real-runtime-debug
+          path: engine/app_pojavlauncher/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
