@@ -31,6 +31,12 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
 
+      - name: Clone the real Android Minecraft runtime
+        run: |
+          git clone --depth 1 --branch v3_openjdk --recurse-submodules https://github.com/AngelAuraMC/Amethyst-Android.git engine
+          git -C engine rev-parse HEAD
+          git -C engine submodule update --init --recursive
+
       - name: Download the upstream Java runtime components
         uses: dawidd6/action-download-artifact@v9
         with:
@@ -40,12 +46,6 @@ jobs:
           repo: AngelAuraMC/angelauramc-openjdk-build
           branch: buildjre8
           name: jre8-pojav
-
-      - name: Clone the real Android Minecraft runtime
-        run: |
-          git clone --depth 1 --branch v3_openjdk --recurse-submodules https://github.com/AngelAuraMC/Amethyst-Android.git engine
-          git -C engine rev-parse HEAD
-          git -C engine submodule update --init --recursive
 
       - name: Apply Copper app identity and icon
         run: |
