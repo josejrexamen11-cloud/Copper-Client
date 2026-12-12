@@ -29,7 +29,17 @@ jobs:
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;37.0.0 ndk;27.3.13750724'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
+
+      - name: Download the upstream Java runtime components
+        uses: dawidd6/action-download-artifact@v9
+        with:
+          workflow: build.yml
+          path: engine/app_pojavlauncher/src/main/assets/components/jre
+          workflow_conclusion: completed
+          repo: AngelAuraMC/angelauramc-openjdk-build
+          branch: buildjre8
+          name: jre8-pojav
 
       - name: Clone the real Android Minecraft runtime
         run: |
@@ -39,13 +49,22 @@ jobs:
 
       - name: Apply Copper app identity and icon
         run: |
-          cp scripts/prepare_runtime.py engine/prepare_runtime.py
           # The script reads the Copper icon from the checked-out repository.
           python3 scripts/prepare_runtime.py engine
 
+      - name: Generate upstream language list
+        working-directory: engine
+        run: bash scripts/languagelist_updater.sh
+
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: false
+          gradle-version: '9.6.1'
+
       - name: Build Copper Client runtime APK
         working-directory: engine
-        run: ./gradlew --no-daemon :app_pojavlauncher:assembleDebug
+        run: gradle --no-daemon :app_pojavlauncher:assembleDebug
 
       - name: Publish installable debug APK
         uses: actions/upload-artifact@v4
