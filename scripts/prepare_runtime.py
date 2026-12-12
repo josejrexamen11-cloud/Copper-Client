@@ -20,13 +20,12 @@ replacements = {
     'applicationId "org.angelauramc.amethyst"': 'applicationId "com.copper.client"',
     '"Amethyst (Debug)"': '"Copper Client (Debug)"',
     '"Amethyst"': '"Copper Client"',
-    "'org.angelauramc.amethyst'": "'com.copper.client'",
-    '"org.angelauramc.amethyst"': '"com.copper.client"',
 }
 for old, new in replacements.items():
     if old not in text:
         raise SystemExit(f"Expected upstream branding token missing: {old}")
     text = text.replace(old, new)
+text = text.replace("org.angelauramc.amethyst", "com.copper.client")
 gradle.write_text(text)
 
 manifest_text = manifest.read_text()
