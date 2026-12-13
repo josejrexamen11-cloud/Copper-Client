@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
     };
 
     private final String[] pages = {
-        "HOME", "VERSIONS", "ACCOUNT", "COSMETICS", "SETTINGS"
+        "HOME", "VERSIONS", "MODS", "HUD", "ACCOUNT", "COSMETICS", "SETTINGS"
     };
 
     private int dp(float value) {
@@ -496,6 +496,21 @@ TextView note = text(
         help.setPadding(0, dp(5), 0, 0);
         intro.addView(help);
         addCard(intro);
+
+        LinearLayout actions = row();
+        TextView openCatalog = actionButton("BROWSE MODS", true);
+        openCatalog.setOnClickListener(v ->
+            startActivity(new android.content.Intent(this, ModHubActivity.class))
+        );
+        TextView editHud = actionButton("EDIT HUD", false);
+        editHud.setOnClickListener(v -> showPage("HUD"));
+        LinearLayout.LayoutParams actionWidth = new LinearLayout.LayoutParams(0, dp(42), 1);
+        actionWidth.setMargins(0, 0, dp(8), dp(12));
+        actions.addView(openCatalog, actionWidth);
+        LinearLayout.LayoutParams editWidth = new LinearLayout.LayoutParams(0, dp(42), 1);
+        editWidth.setMargins(0, 0, 0, dp(12));
+        actions.addView(editHud, editWidth);
+        pageContent.addView(actions);
 
         addModuleGroup("HUD & STATUS", 0, 8);
         addModuleGroup("CAMERA & MOVEMENT", 8, 10);
