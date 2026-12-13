@@ -5,7 +5,9 @@ Copper's original launcher Activity was a UI prototype and did not contain a Min
 ## What this build includes
 
 - The upstream Android Minecraft Java runtime, Java/JRE support, rendering/input stack, and game launch pipeline.
-- Upstream Forge and Fabric support and its mod installation components.
+- Upstream Fabric, Forge, and NeoForge loader installation.
+- The upstream Modrinth and CurseForge mod/modpack browser and installer, which installs compatible downloads into the runtime's selected game profile.
+- CurseForge API access is optional and requires the repository Actions secret `CURSEFORGE_API_KEY`; Modrinth does not require that key.
 - Copper Client application identity and Copper icon.
 - The APK is built from the pinned upstream branch selected in the workflow and uploaded as a GitHub Actions artifact.
 
