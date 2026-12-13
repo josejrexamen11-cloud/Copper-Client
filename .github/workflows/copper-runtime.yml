@@ -31,7 +31,7 @@ jobs:
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.3.13750724'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358'
 
       - name: Clone the real Android Minecraft runtime
         run: |
@@ -66,6 +66,8 @@ jobs:
 
       - name: Build Copper Client runtime APK
         working-directory: engine
+        env:
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: gradle --no-daemon :app_pojavlauncher:assembleDebug
 
       - name: Publish installable debug APK
